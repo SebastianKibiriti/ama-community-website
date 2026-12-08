@@ -51,10 +51,13 @@ fi
 cd "$GATEWAY"
 node server.js &
 GATEWAY_PID=$!
+TUNNEL_PID=""
 
 cleanup() {
-  kill "$GATEWAY_PID" "$TUNNEL_PID" 2>/dev/null || true
-  wait "$GATEWAY_PID" "$TUNNEL_PID" 2>/dev/null || true
+  kill "$GATEWAY_PID" 2>/dev/null || true
+  if [ -n "$TUNNEL_PID" ]; then kill "$TUNNEL_PID" 2>/dev/null || true; fi
+  wait "$GATEWAY_PID" 2>/dev/null || true
+  if [ -n "$TUNNEL_PID" ]; then wait "$TUNNEL_PID" 2>/dev/null || true; fi
 }
 trap cleanup EXIT INT TERM
 
