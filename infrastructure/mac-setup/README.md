@@ -16,14 +16,14 @@ chmod +x infrastructure/mac-setup/start-dev.sh
 ./infrastructure/mac-setup/start-dev.sh
 ```
 
-The first run creates a 64-character gateway secret in the macOS login Keychain. It is not written to the repository or printed to the terminal. The script starts the gateway and a Cloudflare Quick Tunnel and prints the temporary public URL.
+The first run creates two separate 64-character secrets in the macOS login Keychain: one for gateway authentication and one for Meta webhook verification. They are not written to the repository or printed to the terminal. The script starts the gateway and a Cloudflare Quick Tunnel and prints the temporary public URL.
 
 Keep the Terminal window open. Press Ctrl+C to stop both processes.
 
 ## Configure Render
 In the Render dashboard for `ama-community-whatsapp-receiver-no5y`, set:
 
-- `WHATSAPP_VERIFY_TOKEN`: a separate random value generated locally with `openssl rand -hex 32`.
+- `WHATSAPP_VERIFY_TOKEN`: the Keychain value named `AMA_WHATSAPP_VERIFY_TOKEN`. Copy it with the command shown by the launcher, or run `security find-generic-password -a "$USER" -s "AMA_WHATSAPP_VERIFY_TOKEN" -w | pbcopy`.
 - `META_APP_SECRET`: Meta app → Settings → Basic → App Secret.
 - `N8N_WEBHOOK_AUTH_TOKEN`: the Keychain secret created by the script. To copy it directly to the clipboard without displaying it, run:
   ```bash
