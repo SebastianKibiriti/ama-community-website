@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 GATEWAY="$ROOT/infrastructure/gateway"
 SERVICE="AMA_N8N_WEBHOOK_AUTH_TOKEN"
+VERIFY_SERVICE="AMA_WHATSAPP_VERIFY_TOKEN"
 LOG_DIR="$HOME/Library/Logs/AMA-Community"
 mkdir -p "$LOG_DIR"
 TUNNEL_LOG="$LOG_DIR/cloudflared.log"
@@ -32,6 +33,12 @@ if ! security find-generic-password -a "$USER" -s "$SERVICE" -w >/dev/null 2>&1;
   security add-generic-password -a "$USER" -s "$SERVICE" -w "$SECRET" >/dev/null
   unset SECRET
   echo "Created a gateway secret in your macOS login Keychain."
+fi
+if ! security find-generic-password -a "$USER" -s "$VERIFY_SERVICE" -w >/dev/null 2>&1; then
+  SECRET="$(openssl rand -hex 32)"
+  security add-generic-password -a "$USER" -s "$VERIFY_SERVICE" -w "$SECRET" >/dev/null
+  unset SECRET
+  echo "Created a separate Meta webhook verification token in your macOS login Keychain."
 fi
 
 export N8N_WEBHOOK_AUTH_TOKEN
@@ -84,8 +91,10 @@ for i in $(seq 1 60); do
     echo "Render N8N_WEBHOOK_URL must be set to:"
     echo "$URL/webhook/ama-whatsapp-incoming"
     echo
-    echo "To copy the gateway secret into the clipboard for Render's dashboard:"
+    echo "Copy the gateway secret into Render's N8N_WEBHOOK_AUTH_TOKEN field:"
     echo "security find-generic-password -a \"\$USER\" -s \"$SERVICE\" -w | pbcopy"
+    echo "Copy the verification token into Render's WHATSAPP_VERIFY_TOKEN field:"
+    echo "security find-generic-password -a \"\$USER\" -s \"$VERIFY_SERVICE\" -w | pbcopy"
     echo "Do not paste that secret into chat, a GitHub file, or a screenshot."
     echo
     echo "Gateway health: http://127.0.0.1:8080/health"
