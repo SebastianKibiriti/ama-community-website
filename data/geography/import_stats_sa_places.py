@@ -98,9 +98,11 @@ def fetch_layer(session: requests.Session, layer_name: str, layer_id: int, field
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--province", default="Eastern Cape", help="Province name; default: Eastern Cape. Use 'all' for national staging.")
+    parser.add_argument("--municipality", default="Ingquza Hill", help="Historical municipality name filter; crosswalk to current MDB boundaries before approval.")
     parser.add_argument("--output-dir", default="data/geography/generated")
     args = parser.parse_args()
     province = None if args.province.casefold() == "all" else args.province
+    municipality = None if not args.municipality or args.municipality.casefold() == "all" else args.municipality
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     session = requests.Session()
@@ -110,6 +112,8 @@ def main() -> int:
     for layer_name, (layer_id, fields) in LAYERS.items():
         print(f"Fetching {layer_name} (layer {layer_id})...", file=sys.stderr)
         rows, expected = fetch_layer(session, layer_name, layer_id, fields, province)
+        if municipality:
+            rows = [row for row in rows if (row.get("MN_NAME") or "").casefold() == municipality.casefold()]
         layer_counts[layer_name] = {"expected_count": expected, "retrieved_count": len(rows), "layer_id": layer_id}
         for a in rows:
             is_sub = layer_name == "subplace"
@@ -149,6 +153,7 @@ def main() -> int:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_vintage": SOURCE_VINTAGE,
         "province_filter": province or "ALL",
+        "historical_municipality_filter": municipality or "ALL",
         "source_owner": "Statistics South Africa",
         "source_layers": {
             "main_places": f"{BASE}/3",
