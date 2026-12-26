@@ -1,7 +1,27 @@
 {
-  "schema_version": "1.0.0",
-  "purpose": "AMA Community geographic register and resident community matching",
-  "compatibility_note": "Existing n8n Data Tables do not enforce relational foreign keys. Store IDs as strings and enforce referential integrity in workflow logic. Do not replace existing tables.",
+  "schema_version": "2.0.0",
+  "rollout": {
+    "initial_province": "Eastern Cape",
+    "initial_district": {
+      "name": "OR Tambo District Municipality",
+      "code": "DC15"
+    },
+    "initial_local_municipality": {
+      "name": "Ingquza Hill Local Municipality",
+      "code": "EC153",
+      "status": "active",
+      "coverage": "entire municipality"
+    },
+    "other_municipalities": "metadata_only_until_demand_prioritises_expansion",
+    "hierarchy": [
+      "country",
+      "province",
+      "district_or_metro_municipality",
+      "local_municipality",
+      "main_place_or_town",
+      "sub_place_neighbourhood_township_village_settlement"
+    ]
+  },
   "existing_table_changes": {
     "communities": {
       "preserve_existing_columns": [
@@ -57,6 +77,10 @@
         ],
         [
           "source_version",
+          "string"
+        ],
+        [
+          "coverage_status",
           "string"
         ]
       ]
@@ -135,14 +159,6 @@
         "string"
       ],
       [
-        "effective_from",
-        "string"
-      ],
-      [
-        "effective_to",
-        "string"
-      ],
-      [
         "verification_status",
         "string"
       ],
@@ -198,6 +214,126 @@
       ],
       [
         "created_at",
+        "string"
+      ]
+    ],
+    "area_service_status": [
+      [
+        "area_id",
+        "string"
+      ],
+      [
+        "municipality_id",
+        "string"
+      ],
+      [
+        "area_name",
+        "string"
+      ],
+      [
+        "area_level",
+        "string"
+      ],
+      [
+        "service_status",
+        "string"
+      ],
+      [
+        "waitlist_enabled",
+        "boolean"
+      ],
+      [
+        "launch_notifications_enabled",
+        "boolean"
+      ],
+      [
+        "progress_updates_enabled",
+        "boolean"
+      ],
+      [
+        "activated_at",
+        "string"
+      ],
+      [
+        "updated_at",
+        "string"
+      ],
+      [
+        "status_notes",
+        "string"
+      ]
+    ],
+    "area_waitlist": [
+      [
+        "waitlist_id",
+        "string"
+      ],
+      [
+        "resident_id",
+        "string"
+      ],
+      [
+        "phone_e164",
+        "string"
+      ],
+      [
+        "entered_place_text",
+        "string"
+      ],
+      [
+        "nearby_place_text",
+        "string"
+      ],
+      [
+        "requested_municipality_id",
+        "string"
+      ],
+      [
+        "requested_area_id",
+        "string"
+      ],
+      [
+        "requested_area_name",
+        "string"
+      ],
+      [
+        "geography_status",
+        "string"
+      ],
+      [
+        "launch_notification_opt_in",
+        "boolean"
+      ],
+      [
+        "progress_update_opt_in",
+        "boolean"
+      ],
+      [
+        "consent_recorded_at",
+        "string"
+      ],
+      [
+        "waitlist_status",
+        "string"
+      ],
+      [
+        "first_requested_at",
+        "string"
+      ],
+      [
+        "last_requested_at",
+        "string"
+      ],
+      [
+        "notified_at",
+        "string"
+      ],
+      [
+        "created_at",
+        "string"
+      ],
+      [
+        "updated_at",
         "string"
       ]
     ],
@@ -257,39 +393,47 @@
     ]
   },
   "allowed_values": {
-    "communities_verification_status": [
+    "area_service_status": [
+      "active",
+      "waitlist_open",
+      "researching",
+      "building",
+      "testing",
+      "launch_ready",
+      "paused"
+    ],
+    "waitlist_geography_status": [
+      "confirmed_municipality",
+      "confirmed_area",
+      "probable_area",
+      "unresolved"
+    ],
+    "waitlist_status": [
+      "waiting",
+      "progress_updates_only",
+      "ready_to_invite",
+      "invited",
+      "joined",
+      "withdrawn",
+      "unsubscribed"
+    ],
+    "community_verification_status": [
       "source_candidate",
       "municipality_crosswalk_pending",
       "approved_for_matching",
       "retired",
       "rejected"
     ],
-    "communities_geographic_level": [
+    "geographic_level": [
       "main_place",
       "subplace",
+      "township",
+      "neighbourhood",
+      "village",
+      "settlement",
       "community_local_alias"
     ],
-    "community_aliases_verification_status": [
-      "pending_source",
-      "source_confirmed",
-      "approved",
-      "rejected"
-    ],
-    "community_aliases_alias_type": [
-      "official_alternative",
-      "language_variant",
-      "historic_name",
-      "common_name",
-      "validated_local_alias"
-    ],
-    "community_registration_requests_request_status": [
-      "awaiting_selection",
-      "unmatched",
-      "selected",
-      "completed",
-      "expired"
-    ],
-    "community_registration_requests_matching_method": [
+    "matching_method": [
       "exact",
       "normalized_exact",
       "alias",
@@ -298,11 +442,35 @@
       "none"
     ]
   },
+  "demand_metrics": {
+    "group_by": [
+      "requested_municipality_id",
+      "requested_area_id",
+      "requested_area_name"
+    ],
+    "metrics": [
+      "unique_waitlisted_residents",
+      "total_requests",
+      "launch_notification_opt_ins",
+      "progress_update_opt_ins",
+      "first_request_at",
+      "last_request_at"
+    ],
+    "deduplication_key": [
+      "resident_id",
+      "requested_municipality_id"
+    ],
+    "ranking_rule": "Prioritise unique interested residents and geographic clustering; repeated messages do not count as additional demand."
+  },
   "safety_rules": [
-    "Never enable matching for a source candidate with unresolved current municipality mapping.",
-    "Never assign a resident solely because one candidate has the highest fuzzy score; require a confidence threshold and user selection.",
-    "Never create an official community from arbitrary resident text.",
-    "Keep unmatched requests; do not silently assign a municipality.",
-    "Store source provenance and vintage on every imported community."
+    "Initial active coverage is all of Ingquza Hill, not only Lusikisiki.",
+    "Other municipalities remain metadata-only until selected for expansion.",
+    "Waitlisted residents are not active members and receive no operational alerts.",
+    "Require separate opt-in for launch notices and progress updates.",
+    "Never attribute unresolved geography to a guessed municipality.",
+    "Crosswalk historical place records to current MDB boundaries before approval.",
+    "Require resident selection before membership.",
+    "AI cannot create places, aliases, codes or municipality assignments.",
+    "Preserve provenance and source vintage."
   ]
 }
