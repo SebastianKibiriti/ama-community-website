@@ -65,10 +65,24 @@ Distance bands/thresholds must be configurable and locally tested. Calculate dis
 
 Aggregate unique waitlisted residents by municipality. Town-level demand can be shown where the resident has provided a clear town. Track unique residents, total requests, launch/progress opt-ins, first/latest request dates and confirmed/unresolved geography. Use unique demand and geographic clustering to prioritise expansion, not repeated messages.
 
-## 8. AI and matching
+## 8. Geographic source authority and conflict handling
+
+Use the following sources according to the attribute they govern:
+
+1. **MDB:** authoritative source for current province, district/local municipality names, codes and municipal boundaries. Use the latest published boundary dataset and record its vintage/effective date and retrieval date.
+2. **SAGNC:** primary source for standardised official geographical names and spelling where an approved entry exists. Check the DSAC page for a newer approved-name database before each refresh; the currently linked complete database is dated 2024-03-01. Its absence of a name does not prove that a local town or settlement does not exist.
+3. **Latest adopted municipal IDP and SDF:** primary local evidence for town names, urban nodes, rural service centres and settlement roles within the municipality. Prefer adopted/final plans to drafts. Use district plans for context, not to override local municipal jurisdiction.
+4. **Other government spatial/planning sources:** corroborate and discover gaps, retaining issuer, date and evidence.
+5. **Stats SA Census place layers:** historical discovery and cross-check only. They do not determine current municipality assignment or provide the primary current town inventory. Subplaces are not a hierarchy tier.
+
+MDB controls municipal assignment; SAGNC controls standardised official naming when covered; municipal planning documents support local place inventory and classification. A place named in an IDP is not automatically a town-level record. If evidence conflicts or classification is unclear, keep the candidate unresolved/staged rather than guessing. Resident-entered names and pins can suggest aliases or candidates but cannot create approved geography.
+
+For every source-derived candidate, retain source owner, title, URL, layer/feature ID or document section, source vintage/publication date, retrieval date, original name, proposed register name, municipality crosswalk, classification evidence and verification status. Keep raw candidates separate from approved town records.
+
+## 9. AI and matching
 
 Local spatial lookup and fuzzy matching are primary. AI is fallback-only and may rank existing approved town candidates; it cannot invent towns, aliases, municipality assignments or boundaries. Resident confirmation is required before membership. Preserve unresolved input rather than making a low-confidence assignment.
 
-## 9. Workflow staging
+## 10. Workflow staging
 
 This policy updates the data model and product rules only. Do not modify active n8n workflows until the revised tables/fields are agreed and implemented. Workflow changes will then be staged separately for pin capture, town confirmation, TAP-code/QR subscriptions and distance-aware alert routing.
