@@ -1,28 +1,74 @@
-# Community registration and geographic waitlist policy
+# Community registration, pin matching and asset subscription policy
 
-## Active-area registration
-1. Ask: “Which village or community do you live in?”
-2. Accept natural language and nearby-town context.
-3. Normalize and fuzzy-match locally against approved Ingquza Hill records and aliases.
-4. Return up to three credible matches, showing parent town and municipality where useful.
-5. Resident selects a candidate or “None of these”.
-6. Create membership only after explicit selection and only inside an active municipality.
-7. A score ranks candidates; it is not proof. Never silently assign.
+## 1. Geographic hierarchy
 
-## Initial coverage
-The active geography is the **whole Ingquza Hill Local Municipality (EC153)** in OR Tambo District Municipality. Lusikisiki is the rollout starting point, not the coverage boundary. Include Flagstaff and all mapped rural settlements/subplaces inside the municipal boundary. Municipal sources identify Lusikisiki and Flagstaff as the main towns; the annual report names examples including Newtown, Nkululekweni, Dubana, Siphaqeni, Ngobozana and Katilumla. These examples are not exhaustive.
+Use only **Province → District Municipality → Local Municipality → Town**. Initial active coverage is the whole Ingquza Hill Local Municipality (EC153), in OR Tambo District Municipality. Lusikisiki is the rollout starting point, not the coverage boundary; include Flagstaff and the rest of Ingquza Hill's town-level destinations.
 
-## Out-of-area waitlist
-1. Explain that AMA Community is not operating in the resident's area yet.
-2. Offer waitlist registration, not active community membership.
-3. Ask the resident to confirm the municipality/area if a credible candidate exists. If uncertain, preserve the raw place text as unresolved.
-4. Deduplicate by resident + requested municipality/area; update the last-request timestamp on repeat attempts.
-5. Ask separately for opt-in to (a) launch notification and (b) progress updates. Store both choices and consent timestamp; allow withdrawal.
-6. Explain that waitlist registration does not subscribe them to operational water-point alerts.
-7. When an area is launch-ready, notify only residents who opted in and prevent duplicate invitations.
+Do not create neighbourhood, suburb, township, village or sub-place child tiers. Such names may be searchable aliases or town-level labels where source evidence supports that treatment, but they are not another level in the hierarchy. Internal spatial routing zones are technical indexes, not geographic entities.
 
-## Demand reporting
-Aggregate unique residents by municipality and then town/community when known. Show unique waitlisted residents, total requests, launch opt-ins, progress opt-ins, first/latest request dates, and confirmed/unresolved geography counts. Prioritise expansion using unique demand and geographic clustering, not repeated messages.
+Other municipalities remain metadata-only and waitlist-enabled until demand justifies expansion.
 
-## Matching, privacy and messaging
-Local fuzzy matching is primary. AI is fallback-only and may rank existing approved candidates; it cannot invent geography. Record consent purpose and timestamp. Do not send progress or launch messages without the relevant opt-in. Public reports show aggregate demand only, never waitlist contact details.
+## 2. Onboarding and pin matching
+
+1. Ask the resident for their town in natural language.
+2. Invite them to share a WhatsApp location pin. A home pin or nearby public corner/landmark pin is acceptable. The pin is optional.
+3. Explain why the pin is requested: to identify likely municipality/town and find relevant nearby water points and alerts.
+4. If a pin is shared, perform point-in-polygon lookup against current municipal boundaries and a verified town-level spatial dataset. Calculate a likely municipality/town candidate and show it to the resident for confirmation.
+5. If the point is near a boundary, outside known town geometries, or the source is incomplete, do not silently assign. Ask for the town name or offer waitlist/unresolved handling.
+6. If no pin is shared, use normalized exact, alias and fuzzy matching on approved town names. Return up to three credible choices.
+7. Create active membership only after the resident confirms an active Ingquza Hill town.
+8. A pin does not itself prove residence, establish membership, or subscribe the resident to any asset.
+
+## 3. Pin data protection
+
+- Obtain explicit consent before storing a location pin; record purpose, consent version and timestamp.
+- Store the pin separately from the town register and public water-point locations.
+- Store the minimum precision needed. Keep precise coordinates access-restricted; use rounded coordinates or a derived spatial cell/zone for routine routing.
+- Never expose resident pins or coordinates to other residents or in public reports.
+- Let residents replace or revoke/delete their pin. On revocation, remove precise coordinates and retain only non-identifying derived data if necessary and lawful.
+- A resident may decline pin sharing and still register by town name and subscribe to taps by code.
+
+## 4. Water-point identity and direct subscriptions
+
+The existing `water_points` table remains the asset register. Give every active asset a stable, unique, human-readable code (for example, `TAP-04`) and retain its own coordinates/location.
+
+Residents explicitly subscribe using a displayed tap list, a short code typed in WhatsApp, or a QR code that resolves to the code. Validate the code against an active water point before saving. Create one subscription per resident + water point; repeated requests update the existing subscription rather than duplicate it.
+
+Residents can subscribe to multiple taps, unsubscribe, and choose alert categories. A pin can recommend nearby taps but never creates a subscription automatically.
+
+## 5. Distance-aware alert routing
+
+Priority order:
+1. **Explicit watched asset:** send its relevant alerts according to the resident's selected preferences, regardless of distance.
+2. **Nearby/general alert:** use the resident's confirmed pin or derived zone to rank and route notices for nearby assets.
+3. **Distant unselected asset:** suppress ordinary proximity-based notices when a closer relevant water point is confirmed working, unless the resident explicitly watches the distant asset.
+
+Safety exceptions:
+- Never suppress contamination, emergency, safety or municipality-wide service notices solely because a closer tap is working.
+- Never suppress an explicit watched-asset alert because another tap is closer.
+- Do not treat one unverified or stale report as proof that a closer tap is working. Apply existing multi-resident validation, confidence and freshness rules.
+- If there is no pin, use explicit subscriptions and confirmed town; do not guess distance.
+
+Distance bands/thresholds must be configurable and locally tested. Calculate distances using a documented geodesic method; avoid hardcoded universal thresholds. When a resident watches several taps, route each watched asset's alerts independently.
+
+## 6. Out-of-area waitlist
+
+1. Explain that AMA Community is not operating in the resident's municipality yet.
+2. Offer waitlist registration, not active membership.
+3. Confirm the municipality if a credible candidate exists. A pin can assist but must not be used to silently guess a municipality.
+4. Deduplicate by resident + requested municipality; update last-request time on repeats.
+5. Ask separately for opt-in to (a) launch notification and (b) progress updates. Record each consent and allow withdrawal.
+6. Explain that waitlist registration does not create membership or operational tap alerts.
+7. Notify only opted-in residents when their area is launch-ready; prevent duplicate invitations.
+
+## 7. Demand reporting
+
+Aggregate unique waitlisted residents by municipality. Town-level demand can be shown where the resident has provided a clear town. Track unique residents, total requests, launch/progress opt-ins, first/latest request dates and confirmed/unresolved geography. Use unique demand and geographic clustering to prioritise expansion, not repeated messages.
+
+## 8. AI and matching
+
+Local spatial lookup and fuzzy matching are primary. AI is fallback-only and may rank existing approved town candidates; it cannot invent towns, aliases, municipality assignments or boundaries. Resident confirmation is required before membership. Preserve unresolved input rather than making a low-confidence assignment.
+
+## 9. Workflow staging
+
+This policy updates the data model and product rules only. Do not modify active n8n workflows until the revised tables/fields are agreed and implemented. Workflow changes will then be staged separately for pin capture, town confirmation, TAP-code/QR subscriptions and distance-aware alert routing.
