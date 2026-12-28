@@ -66,28 +66,49 @@ Use a documented geodesic distance method. Thresholds must be configurable and l
 
 Municipal sources identify **Lusikisiki** and **Flagstaff** as the two main towns/urban nodes. The municipality's 2024/25 annual report lists examples: Newtown and Nkululekweni (townships); Dubana, Siphaqeni and Ngobozana (rural settlements); Katilumla (informal settlement). These are seed references, not an exhaustive list of town-level records. Do not import them as a lower-level hierarchy. Confirm whether each is an independently recognised town-level destination or an alias/local name before adding it.
 
-## Sources and quality
+## Geographic data sourcing policy
 
-Stats SA Census 2011 Main Places/Subplaces are a historical place-name inventory, not a current completeness guarantee. Use Main Places for the town-level starting inventory; do not import Subplaces as a hierarchy tier. Historical municipality fields must be crosswalked to current MDB geography before records are approved. Preserve source ID, vintage and evidence on every record.
+Use a source hierarchy based on the authority relevant to each geographic attribute. Do not treat one dataset as authoritative for every field.
 
-- Stats SA Main Places: https://gis.westerncape.gov.za/server2/rest/services/SpatialDataWarehouse/StatsSA_CensusBoundaries/MapServer/3
-- Stats SA Subplaces (reference only; not a hierarchy tier): https://gis.westerncape.gov.za/server2/rest/services/SpatialDataWarehouse/StatsSA_CensusBoundaries/MapServer/1
-- MDB municipal boundaries: https://www.demarcation.org.za/municipal-boundaries/
-- MDB data portal: https://dataportal-mdb-sa.opendata.arcgis.com/
-- Ingquza Hill Municipality: https://www.ihlm.gov.za/about-us/
-- OR Tambo 2025/26 IDP: https://ortambodm.gov.za/download/522/2025-26/24014/integrated-development-planidp-2025-2026.pdf
-- Ingquza Hill 2024/25 annual report: https://www.ihlm.gov.za/wp-content/uploads/2026/04/IHLM-ANUAL-REPORT-FOR-2024-2025FY-V1.pdf
+### Primary sources and precedence
+
+1. **Municipal boundaries, municipality names and codes — Municipal Demarcation Board (MDB).** Use the latest published MDB municipal boundary dataset and municipal profiles as the authoritative reference for province, district and local municipality boundaries, names and codes. Record the dataset's effective/vintage date as well as the retrieval date. Do not use an older boundary layer simply because it is easier to download.
+2. **Standardised official geographical names — South African Geographical Names Council (SAGNC).** Use the latest available approved geographical names database to establish official standardised names and spelling where a name is covered. The database currently linked by DSAC is dated 2024-03-01; check for a newer release before each register build. SAGNC is a naming authority, not a guarantee that every locally used town or settlement is listed.
+3. **Town and settlement inventory/classification — latest adopted municipal Integrated Development Plan (IDP) and Spatial Development Framework (SDF).** Use the relevant local municipality's most recent adopted IDP and SDF to identify towns, urban nodes, rural service centres and settlements within its jurisdiction. Prefer adopted/final documents over drafts. Use the district IDP/SDF for cross-municipal context, not to override the local municipality's jurisdiction.
+4. **Other current government sources — corroboration and gap-filling.** Provincial planning documents, government spatial datasets and official municipal service-delivery records may provide additional evidence. Record the issuing body and date; do not silently elevate an unverified third-party list to an official source.
+5. **Stats SA — historical discovery and cross-check only.** Census Main Places/Subplaces can reveal older names or candidate places that are absent from newer documents. They are not the primary current town inventory and do not determine current municipal assignment. Subplaces must never be imported as a hierarchy tier.
+
+### Attribute-specific conflict rules
+
+- MDB decides the current municipal boundary and municipality code.
+- SAGNC determines the standardised official name when it has an approved entry for that geographical feature.
+- The latest adopted municipal IDP/SDF provides local evidence about whether a named place functions as a town, urban node, rural service centre or settlement.
+- A name appearing in an IDP does not automatically qualify as a separate town-level register record. Confirm its geographic identity, role and location; otherwise retain it as a candidate or alias for review.
+- If sources disagree, preserve both source claims and mark the candidate unresolved. Do not invent a reconciliation or assign a place to a municipality based only on a historical Stats SA field.
+- Resident-entered names and pins can help discover aliases or candidate places, but cannot by themselves create an approved town or change municipal boundaries.
+
+### Provenance required for every imported candidate
+
+Store the source owner/name, dataset or document title, source URL, layer/document section or feature ID, source vintage/publication date, retrieval date, original name, proposed register name, municipality crosswalk, classification evidence and verification status. Keep raw source records separate from approved AMA register records. Recheck for newer MDB datasets, SAGNC releases and municipal plans whenever a municipality is refreshed.
+
+### Official source links
+
+- MDB Spatial Knowledge Hub (municipal profiles, current boundary datasets and GIS downloads): https://spatialhub-mdb-sa.opendata.arcgis.com/
+- MDB main website and demarcation information: https://www.demarcation.org.za/
+- DSAC / South African Geographical Names Council — approved names and database download: https://www.dsac.gov.za/SAGN_Process
+- Ingquza Hill Local Municipality — IDP documents: https://www.ihlm.gov.za/idp/
+- Ingquza Hill Local Municipality — SDF and planning information: https://www.ihlm.gov.za/
+- OR Tambo District Municipality — IDP documents: https://ortambodm.gov.za/
+- Stats SA Census 2011 Main Places (historical discovery only): https://gis.westerncape.gov.za/server2/rest/services/SpatialDataWarehouse/StatsSA_CensusBoundaries/MapServer/3
+- Stats SA Census 2011 Subplaces (historical discovery only; not a hierarchy tier): https://gis.westerncape.gov.za/server2/rest/services/SpatialDataWarehouse/StatsSA_CensusBoundaries/MapServer/1
 
 ## Import workflow
 
-The importer stages source data only; it does not write to n8n, activate an area or create memberships. Run with province and municipality filters, then reconcile historical municipality values to the current MDB layer before loading:
+The importer must stage source data only; it must not write to n8n, activate an area or create memberships. The existing `import_stats_sa_places.py` utility is a legacy Stats SA discovery helper, not the canonical current register importer. It may be used to surface historical candidate names for cross-checking, but its output must not be loaded directly as the current town register.
 
-```bash
-python3 -m pip install requests
-python3 data/geography/import_stats_sa_places.py --province "Eastern Cape" --municipality "Ingquza Hill"
-```
+The register-building process should separately retrieve the latest MDB boundary/municipality data, the latest SAGNC approved-name database, and the latest adopted local-municipality IDP/SDF. Preserve each source's provenance, crosswalk candidate places to current MDB boundaries, resolve classifications, and only then prepare approved town records.
 
-Keep staging data separate from the approved AMA register. Use Main Places for town-level records; Subplaces may help discover local names but must not create hierarchy tiers.
+Keep staging data separate from the approved AMA register. Do not import Stats SA Subplaces as hierarchy records.
 
 ## n8n data model
 
